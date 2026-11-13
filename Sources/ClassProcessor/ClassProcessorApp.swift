@@ -7,7 +7,7 @@ struct ClassProcessorApp: App {
     @StateObject private var app = AppState()
 
     var body: some Scene {
-        Window("JohorStudio-Class-Processor", id: "main") {
+        Window("JohorStudio-Class-Processor v3", id: "main") {
             MainView()
                 .environmentObject(app)
                 .preferredColorScheme(.dark)
