@@ -480,6 +480,13 @@ final class AppState: ObservableObject {
     /// moved to LIVEFOLDER/DONE. File contents never change.
     func renameProcessed() {
         guard let cls = setClass else { return }
+        guard settings.moveOriginals else {
+            // Checkbox off: camera files stay where they are, untouched and not renamed.
+            Log.info("Rename & move skipped (checkbox off) — camera files left in place")
+            setClass = nil
+            webpSentFor = nil
+            return
+        }
         let fm = FileManager.default
         let done = WorkPaths.done(in: liveFolderURL)
         try? fm.ensureDirectory(done)

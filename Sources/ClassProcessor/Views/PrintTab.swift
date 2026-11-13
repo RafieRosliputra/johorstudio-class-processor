@@ -70,6 +70,30 @@ struct BigPreview: View {
                         .frame(width: dw, height: dh)
                         .allowsHitTesting(false)
                 }
+                if app.settings.showGrid {
+                    // Alignment grid over the photo area (preview only, not exported): every 100 px of the master.
+                    let area = app.photoArea
+                    Canvas { ctx, size in
+                        var thin = Path(), mid = Path()
+                        var x = 100.0
+                        while x < area.width {
+                            if abs(x - area.width / 2) < 1 { mid.move(to: CGPoint(x: x * k, y: 0)); mid.addLine(to: CGPoint(x: x * k, y: size.height)) }
+                            else { thin.move(to: CGPoint(x: x * k, y: 0)); thin.addLine(to: CGPoint(x: x * k, y: size.height)) }
+                            x += 100
+                        }
+                        var y = 100.0
+                        while y < area.height {
+                            if abs(y - area.height / 2) < 50 { mid.move(to: CGPoint(x: 0, y: y * k)); mid.addLine(to: CGPoint(x: size.width, y: y * k)) }
+                            else { thin.move(to: CGPoint(x: 0, y: y * k)); thin.addLine(to: CGPoint(x: size.width, y: y * k)) }
+                            y += 100
+                        }
+                        ctx.stroke(thin, with: .color(.white.opacity(0.45)), lineWidth: 0.7)
+                        ctx.stroke(mid, with: .color(.yellow.opacity(0.7)), lineWidth: 1)
+                    }
+                    .frame(width: area.width * k, height: area.height * k)
+                    .position(x: area.midX * k, y: area.midY * k)
+                    .allowsHitTesting(false)
+                }
                 if let text = app.textImage {
                     let tr = Imaging.textRect(text: CGSize(width: text.width, height: text.height),
                                               area: app.settings.textArea.cgRect, scale: app.settings.textScale)
@@ -459,6 +483,9 @@ struct RightPanel: View {
                 Spacer()
                 Button("0°") { app.setRotation(0) }
                     .help("No rotation")
+                Toggle("grid", isOn: $app.settings.showGrid)
+                    .toggleStyle(.checkbox)
+                    .help("Show / hide the alignment grid on the preview (never exported)")
             }
             small("⌘Q = putar kiri 0.1° · ⌘E = putar kanan 0.1° (tahan untuk ulang) · atau tekan butang / taip nilai")
 
@@ -486,12 +513,16 @@ struct RightPanel: View {
             LogBox()
                 .frame(maxHeight: .infinity)
 
+            Toggle("Rename & move original files to DONE", isOn: $app.settings.moveOriginals)
+                .toggleStyle(.checkbox)
+                .font(.system(size: 13 * s))
+                .help("On: RESET renames the camera files <class> - 1…5 (red = xx) and moves them to DONE. Off: files are not renamed or moved.")
             HStack(spacing: 10 * s) {
-                Button(app.hasCopies ? "RESET & RENAME" : "RESET PHOTO") { app.resetPhotos() }
-                    .buttonStyle(PanelButtonStyle(highlighted: app.hasCopies))
-                    .help(app.hasCopies
+                Button(app.hasCopies && app.settings.moveOriginals ? "RESET & RENAME" : "RESET PHOTO") { app.resetPhotos() }
+                    .buttonStyle(PanelButtonStyle(highlighted: app.hasCopies && app.settings.moveOriginals))
+                    .help(app.hasCopies && app.settings.moveOriginals
                           ? "Rename the camera files <class> - 1…5 (red = xx), move them to DONE, unload, class name → XXX"
-                          : "Unload the photos, class name → XXX")
+                          : "Unload the photos, class name → XXX (files not renamed or moved)")
                     .disabled(app.processing)
                 Button("PURGE PRINTER") { app.confirmPurge = true }
                     .overlay(RightClickOnly { app.openPrinterQueue() })
