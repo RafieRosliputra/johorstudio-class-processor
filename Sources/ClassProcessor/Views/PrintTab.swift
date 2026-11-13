@@ -280,7 +280,22 @@ struct SmallBox: View {
                     .foregroundStyle(.white)
             }
         }
-        .help("Click: Quick Look • right-click: red (not used)")
+        .overlay(alignment: .topTrailing) {
+            if photo != nil {
+                Button { app.swapWithMain(index) } label: {
+                    Image(systemName: "arrow.up.arrow.down")
+                        .font(.system(size: 12 * s, weight: .bold))
+                        .foregroundStyle(.white)
+                        .frame(width: 28 * s, height: 22 * s)
+                        .background(RoundedRectangle(cornerRadius: 5 * s).fill(Color.black.opacity(0.7)))
+                }
+                .buttonStyle(.plain)
+                .padding(4 * s)
+                .disabled(app.processing)
+                .help("Swap with the main photo (the main photo goes to this box)")
+            }
+        }
+        .help("Click: Quick Look • right-click: red (not used) • ⇅ button: swap with the main photo")
         .frame(maxWidth: .infinity)
     }
 }

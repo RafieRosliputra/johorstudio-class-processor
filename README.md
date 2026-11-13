@@ -344,5 +344,6 @@ Sources/ClassProcessor/
 - New **EXPORT FOLDER** / **OPEN EXPORT** buttons (under PROCESS FILES): choose where PROCESS FILES / PRINT SAMPLES save the finished JPG (default `PRINTS/`); the **OPEN EXPORT** button opens it.
 - Rotate **grid** checkbox: alignment grid over the photo area (preview only, never exported).
 - Two checkboxes by RESET: **rename** (`<class> - 1…5`, red = `xx`) and **move** (to `LIVEFOLDER/DONE`), both default on, independent. Both off = RESET only unloads; camera files are not touched.
+- **Swap main photo**: the ⇅ button on each small photo swaps it with the main (big) photo. Export is 5 files: of the 6 loaded photos one is skipped — right-click a small photo to skip it; to skip the *main* photo, swap it into a small box first and right-click that box.
 - Fix: `cache/`, `log/`, `PRINTS/` no longer fail with *volume is read only* when macOS translocates the app.
 - New **rotate °** row (PRINT tab): keys **⌘Q** (−0.1°, anticlockwise) and **⌘E** (+0.1°, clockwise) — hold to repeat; on the PRINT tab ⌘Q no longer quits (use the app menu or the ADB tab) — or the buttons, a typed value, or 0°. Clockwise +, range ±10°, applies to every photo in PROCESS and PRINT SAMPLES. The photo is enlarged just enough to leave no empty corners. *Fill* also resets rotation.

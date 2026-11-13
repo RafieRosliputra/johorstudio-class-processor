@@ -427,6 +427,17 @@ final class AppState: ObservableObject {
         }
     }
 
+    /// Swap the main (big preview) photo with small box `index`. Red marks stay on their BOX positions, so
+    /// swapping the main photo with a red box = the old main photo becomes the skipped one.
+    func swapWithMain(_ index: Int) {
+        guard index > 0, index < photos.count, !processing else { return }
+        let a = photos[0].url.lastPathComponent, b = photos[index].url.lastPathComponent
+        photos.swapAt(0, index)
+        webpSentFor = nil   // numbering changed: the phone WebP must be sent again
+        setOffset(offset)   // re-clamp for the new main photo
+        Log.info("Swapped main \(a) ⇄ box \(index + 1) \(b)\(red.contains(index) ? " — \(a) is now skipped (red)" : "")")
+    }
+
     /// RESET PHOTO: rename (if a class name was applied), unload, class name → XXX in the box AND the text layer.
     func resetPhotos() {
         renameProcessed()
@@ -625,7 +636,7 @@ final class AppState: ObservableObject {
         let order = (0..<photos.count).filter { !red.contains($0) }
         guard order.count <= Self.masterCount else {
             alert = AlertItem(title: "Mark one photo red",
-                              message: "\(order.count) photos but only 5 masters. Right-click one of the small photos to skip it.")
+                              message: "\(order.count) photos but only 5 masters. Right-click one of the small photos to skip it. To skip the MAIN photo: press ⇄ on a small photo (swap), then right-click that small photo.")
             return
         }
         for n in 1...order.count where masters[n - 1] == nil {
