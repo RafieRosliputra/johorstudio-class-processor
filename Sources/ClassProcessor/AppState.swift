@@ -478,11 +478,25 @@ final class AppState: ObservableObject {
 
     /// RESET: camera files → "<class> - 1…5" (photos not red, in order) / "<class> - xx" (red),
     /// moved to LIVEFOLDER/DONE. File contents never change.
+    /// Text of the reset button for the current checkboxes.
+    var resetTitle: String {
+        guard hasCopies else { return "RESET PHOTO" }
+        switch (settings.renameOriginals, settings.moveOriginals) {
+        case (true, true): return "RESET & RENAME"
+        case (true, false): return "RESET & RENAME"
+        case (false, true): return "RESET & MOVE"
+        case (false, false): return "RESET PHOTO"
+        }
+    }
+
+    var resetTouchesFiles: Bool { hasCopies && (settings.renameOriginals || settings.moveOriginals) }
+
     func renameProcessed() {
         guard let cls = setClass else { return }
-        guard settings.moveOriginals else {
-            // Checkbox off: camera files stay where they are, untouched and not renamed.
-            Log.info("Rename & move skipped (checkbox off) — camera files left in place")
+        let doRename = settings.renameOriginals, doMove = settings.moveOriginals
+        guard doRename || doMove else {
+            // Both checkboxes off: camera files stay where they are, untouched and not renamed.
+            Log.info("Rename & move skipped (checkboxes off) — camera files left in place")
             setClass = nil
             webpSentFor = nil
             return
@@ -497,13 +511,23 @@ final class AppState: ObservableObject {
                 Log.warn("RENAME \(src.lastPathComponent): file not found")
                 continue
             }
-            let ext = src.pathExtension.lowercased().isEmpty ? "jpg" : src.pathExtension.lowercased()
-            let dest = fm.freeName("\(cls) - \(suffix[i] ?? "xx")", ext: ext, in: done)
+            let folder = doMove ? done : src.deletingLastPathComponent()
+            let base: String, ext: String
+            if doRename {
+                base = "\(cls) - \(suffix[i] ?? "xx")"
+                ext = src.pathExtension.lowercased().isEmpty ? "jpg" : src.pathExtension.lowercased()
+            } else {
+                base = src.deletingPathExtension().lastPathComponent
+                ext = src.pathExtension
+            }
+            let dest = fm.freeName(base, ext: ext, in: folder)
+            if dest.standardizedFileURL == src.standardizedFileURL { continue }
+            let label = doRename && doMove ? "RENAME+MOVE" : (doRename ? "RENAME" : "MOVE")
             do {
                 try fm.moveItem(at: src, to: dest)
-                Log.ok("RENAME \(src.lastPathComponent) → DONE/\(dest.lastPathComponent)")
+                Log.ok("\(label) \(src.lastPathComponent) → \(doMove ? "DONE/" : "")\(dest.lastPathComponent)")
             } catch {
-                Log.error("RENAME \(src.lastPathComponent): \(error.localizedDescription)")
+                Log.error("\(label) \(src.lastPathComponent): \(error.localizedDescription)")
             }
         }
         setClass = nil

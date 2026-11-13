@@ -513,15 +513,21 @@ struct RightPanel: View {
             LogBox()
                 .frame(maxHeight: .infinity)
 
-            Toggle("Rename & move original files to DONE", isOn: $app.settings.moveOriginals)
-                .toggleStyle(.checkbox)
-                .font(.system(size: 13 * s))
-                .help("On: RESET renames the camera files <class> - 1…5 (red = xx) and moves them to DONE. Off: files are not renamed or moved.")
+            HStack(spacing: 16 * s) {
+                Toggle("rename", isOn: $app.settings.renameOriginals)
+                    .toggleStyle(.checkbox)
+                    .help("On: RESET renames the camera files <class> - 1…5 (red = xx)")
+                Toggle("move", isOn: $app.settings.moveOriginals)
+                    .toggleStyle(.checkbox)
+                    .help("On: RESET moves the camera files to DONE. Both off: files are left untouched.")
+                Spacer()
+            }
+            .font(.system(size: 13 * s))
             HStack(spacing: 10 * s) {
-                Button(app.hasCopies && app.settings.moveOriginals ? "RESET & RENAME" : "RESET PHOTO") { app.resetPhotos() }
-                    .buttonStyle(PanelButtonStyle(highlighted: app.hasCopies && app.settings.moveOriginals))
-                    .help(app.hasCopies && app.settings.moveOriginals
-                          ? "Rename the camera files <class> - 1…5 (red = xx), move them to DONE, unload, class name → XXX"
+                Button(app.resetTitle) { app.resetPhotos() }
+                    .buttonStyle(PanelButtonStyle(highlighted: app.resetTouchesFiles))
+                    .help(app.resetTouchesFiles
+                          ? "Camera files: \(app.settings.renameOriginals ? "renamed <class> - 1…5 (red = xx)" : "keep their name")\(app.settings.moveOriginals ? ", moved to DONE" : ", stay in place"). Then unload, class name → XXX"
                           : "Unload the photos, class name → XXX (files not renamed or moved)")
                     .disabled(app.processing)
                 Button("PURGE PRINTER") { app.confirmPurge = true }
