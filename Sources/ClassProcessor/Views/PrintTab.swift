@@ -362,13 +362,6 @@ struct RightPanel: View {
                 }
             }
 
-            VStack(spacing: 2) {
-                Button("EXPORT FOLDER") { app.chooseExportFolder() }
-                    .buttonStyle(PanelButtonStyle())
-                    .help("Where PROCESS FILES saves the finished JPG")
-                small(app.settings.exportFolder == nil ? "\(AppState.shortPath(app.exportFolderURL)) (default)" : AppState.shortPath(app.exportFolderURL))
-            }
-
             Button(app.loading ? "Loading…" : "Load Photo") { app.loadPhotoPanel() }
                 .buttonStyle(PanelButtonStyle())
                 .disabled(app.loading || app.processing)
@@ -487,7 +480,7 @@ struct RightPanel: View {
                     .toggleStyle(.checkbox)
                     .help("Show / hide the alignment grid on the preview (never exported)")
             }
-            small("⌘Q = putar kiri 0.1° · ⌘E = putar kanan 0.1° (tahan untuk ulang) · atau tekan butang / taip nilai")
+            small("⌘Q = kiri 0.1° · ⌘E = kanan 0.1° · tahan = ulang")
 
             HStack(spacing: 10 * s) {
                 Button(app.processing ? "WORKING…" : "PROCESS FILES") {
@@ -498,17 +491,21 @@ struct RightPanel: View {
                     Task { await app.process(printSamples: true) }
                 }
                 .buttonStyle(PanelButtonStyle())
-                Button {
-                    NSWorkspace.shared.open(app.exportFolderURL)
-                } label: {
-                    Image(systemName: "folder.fill")
-                        .font(.system(size: 26 * s))
-                        .foregroundStyle(Color.yellow)
-                }
-                .buttonStyle(.plain)
-                .help("Open the export folder")
             }
             .disabled(app.processing || app.photos.isEmpty)
+
+            // Export folder: choose where the finished JPG go / open it
+            VStack(spacing: 2) {
+                HStack(spacing: 10 * s) {
+                    Button("EXPORT FOLDER") { app.chooseExportFolder() }
+                        .buttonStyle(PanelButtonStyle())
+                        .help("Choose where PROCESS FILES saves the finished JPG")
+                    Button("OPEN EXPORT") { NSWorkspace.shared.open(app.exportFolderURL) }
+                        .buttonStyle(PanelButtonStyle())
+                        .help("Open the export folder in Finder")
+                }
+                small(app.settings.exportFolder == nil ? "\(AppState.shortPath(app.exportFolderURL)) (default)" : AppState.shortPath(app.exportFolderURL))
+            }
 
             LogBox()
                 .frame(maxHeight: .infinity)

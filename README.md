@@ -341,7 +341,7 @@ Sources/ClassProcessor/
 ## v3 changes
 
 - Photoshop: any installed version is found automatically (no more hard-coded *Photoshop 2026*).
-- New **EXPORT FOLDER** button: choose where PROCESS FILES / PRINT SAMPLES save the finished JPG (default `PRINTS/`); the yellow folder button opens it.
+- New **EXPORT FOLDER** / **OPEN EXPORT** buttons (under PROCESS FILES): choose where PROCESS FILES / PRINT SAMPLES save the finished JPG (default `PRINTS/`); the **OPEN EXPORT** button opens it.
 - Rotate **grid** checkbox: alignment grid over the photo area (preview only, never exported).
 - Two checkboxes by RESET: **rename** (`<class> - 1…5`, red = `xx`) and **move** (to `LIVEFOLDER/DONE`), both default on, independent. Both off = RESET only unloads; camera files are not touched.
 - Fix: `cache/`, `log/`, `PRINTS/` no longer fail with *volume is read only* when macOS translocates the app.
