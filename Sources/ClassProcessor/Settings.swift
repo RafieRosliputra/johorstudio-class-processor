@@ -31,6 +31,9 @@ struct AppSettings: Codable, Equatable {
     var offsetX = 0.0                // master pixels, from the centre of the photo area
     var offsetY = 0.0
     var rotation = 0.0               // degrees, + = clockwise, steps of 0.1
+    var showGrid = true              // alignment grid over the photo area (preview only, never exported)
+    var renameOriginals = true       // RESET: rename camera files "<class> - 1…5" (red = xx)
+    var moveOriginals = true         // RESET: move camera files to LIVEFOLDER/DONE
     var scrollStep = 1.0             // % per scroll notch
 
     // ADB
@@ -60,6 +63,9 @@ struct AppSettings: Codable, Equatable {
         offsetX = try c.decodeIfPresent(Double.self, forKey: .offsetX) ?? d.offsetX
         offsetY = try c.decodeIfPresent(Double.self, forKey: .offsetY) ?? d.offsetY
         rotation = try c.decodeIfPresent(Double.self, forKey: .rotation) ?? d.rotation
+        showGrid = try c.decodeIfPresent(Bool.self, forKey: .showGrid) ?? d.showGrid
+        renameOriginals = try c.decodeIfPresent(Bool.self, forKey: .renameOriginals) ?? d.renameOriginals
+        moveOriginals = try c.decodeIfPresent(Bool.self, forKey: .moveOriginals) ?? d.moveOriginals
         scrollStep = try c.decodeIfPresent(Double.self, forKey: .scrollStep) ?? d.scrollStep
         adbSerial = try c.decodeIfPresent(String.self, forKey: .adbSerial)
         wirelessIP = try c.decodeIfPresent(String.self, forKey: .wirelessIP) ?? d.wirelessIP

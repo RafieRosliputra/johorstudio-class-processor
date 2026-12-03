@@ -104,7 +104,7 @@ Get the ready-made app and the templates from **[Releases](https://github.com/Ra
 
 1. Unzip both and put `JohorStudio-Class-Processor.app` in the event folder.
 2. The app is not notarized by Apple. Clear the download flag once:
-   `xattr -dr com.apple.quarantine "JohorStudio-Class-Processor.app"` (or right-click › **Open** › **Open**).
+   `xattr -dr com.apple.quarantine "JohorStudio-Class-Processor v3.app"` (or right-click › **Open** › **Open**).
 3. Open it and follow [First-time setup](#first-time-setup).
 
 You still need **Photoshop 2026** and `adb` (`brew install android-platform-tools`), but **not** the Xcode Command Line Tools.
@@ -144,7 +144,7 @@ cd ~/Desktop/johorstudio-class-processor && git pull && ./scripts/build_app.sh
 ```
 
 > **macOS says the app is damaged or from an unknown developer?**
-> `xattr -dr com.apple.quarantine "JohorStudio-Class-Processor.app"`, then open it again.
+> `xattr -dr com.apple.quarantine "JohorStudio-Class-Processor v3.app"`, then open it again.
 
 ---
 
@@ -305,12 +305,12 @@ Every 5 seconds, while auto-send is on:
 
 | Problem | Fix |
 |---|---|
-| *Photoshop failed … volume is read only* | App ran from a read-only macOS location (App Translocation). v3 resolves the real folder itself; if it still happens move the app into the event folder and run `xattr -dr com.apple.quarantine "JohorStudio-Class-Processor.app"`. |
+| *Photoshop failed … volume is read only* | App ran from a read-only macOS location (App Translocation). v3 resolves the real folder itself; if it still happens move the app into the event folder and run `xattr -dr com.apple.quarantine "JohorStudio-Class-Processor v3.app"`. |
 | ⟳ does nothing / *Photoshop failed* | Open Photoshop once (any version — v3 finds the installed/running one). Allow the app under System Settings › Privacy & Security › **Automation** › JohorStudio-Class-Processor › Adobe Photoshop. The first run waits up to 10 minutes for that prompt. |
 | *adb not found* | `brew install android-platform-tools` (expected at `/opt/homebrew/bin/adb`). |
 | *press Allow on the phone* / no device | Unlock the phone, accept the USB debugging prompt, press **RESET SERVER**. |
 | Masters show **MISSING** | All five files must sit together and be named `<same name>1.webp` … `5.webp`. |
-| App opens from a strange path / cannot write files | Move the app into the event folder and run `xattr -dr com.apple.quarantine "JohorStudio-Class-Processor.app"` (App Translocation). |
+| App opens from a strange path / cannot write files | Move the app into the event folder and run `xattr -dr com.apple.quarantine "JohorStudio-Class-Processor v3.app"` (App Translocation). |
 | Build fails | Copy everything from Terminal, especially lines with `error:`, and send it in. Check `swift --version` works. |
 
 ---
@@ -341,6 +341,9 @@ Sources/ClassProcessor/
 ## v3 changes
 
 - Photoshop: any installed version is found automatically (no more hard-coded *Photoshop 2026*).
-- New **EXPORT FOLDER** button: choose where PROCESS FILES / PRINT SAMPLES save the finished JPG (default `PRINTS/`); the yellow folder button opens it.
+- New **EXPORT FOLDER** / **OPEN EXPORT** buttons (under PROCESS FILES): choose where PROCESS FILES / PRINT SAMPLES save the finished JPG (default `PRINTS/`); the **OPEN EXPORT** button opens it.
+- Rotate **grid** checkbox: alignment grid over the photo area (preview only, never exported).
+- Two checkboxes by RESET: **rename** (`<class> - 1…5`, red = `xx`) and **move** (to `LIVEFOLDER/DONE`), both default on, independent. Both off = RESET only unloads; camera files are not touched.
+- **Swap main photo**: the ⇅ button on each small photo swaps it with the main (big) photo. Export is 5 files: of the 6 loaded photos one is skipped — right-click a small photo to skip it; to skip the *main* photo, swap it into a small box first and right-click that box.
 - Fix: `cache/`, `log/`, `PRINTS/` no longer fail with *volume is read only* when macOS translocates the app.
 - New **rotate °** row (PRINT tab): keys **⌘Q** (−0.1°, anticlockwise) and **⌘E** (+0.1°, clockwise) — hold to repeat; on the PRINT tab ⌘Q no longer quits (use the app menu or the ADB tab) — or the buttons, a typed value, or 0°. Clockwise +, range ±10°, applies to every photo in PROCESS and PRINT SAMPLES. The photo is enlarged just enough to leave no empty corners. *Fill* also resets rotation.

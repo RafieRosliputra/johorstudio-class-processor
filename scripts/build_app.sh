@@ -10,8 +10,8 @@ set -euo pipefail
 
 cd "$(dirname "$0")/.."
 
-APP_NAME="JohorStudio-Class-Processor"
-WORK="$HOME/Library/Caches/$APP_NAME-build"
+APP_NAME="JohorStudio-Class-Processor v3"
+WORK="$HOME/Library/Caches/JohorStudio-Class-Processor-build"
 
 if ! command -v swift >/dev/null 2>&1 || ! xcode-select -p >/dev/null 2>&1; then
   echo "Swift tidak dijumpai. Pasang dulu dengan: xcode-select --install" >&2

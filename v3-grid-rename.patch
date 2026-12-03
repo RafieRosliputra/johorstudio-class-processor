@@ -1,0 +1,136 @@
+From e935d10ed6ace96fc3895a63071e928e34079a99 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Fri, 13 Nov 2026 15:50:18 +0800
+Subject: [PATCH] Grid toggle over photo area; checkbox to rename/move
+ originals
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01PfXykKPcDm8FMM7ocvaAh8
+---
+ README.md                                   |  2 ++
+ Sources/ClassProcessor/AppState.swift       |  7 ++++
+ Sources/ClassProcessor/Settings.swift       |  4 +++
+ Sources/ClassProcessor/Views/PrintTab.swift | 39 ++++++++++++++++++---
+ 4 files changed, 48 insertions(+), 4 deletions(-)
+
+diff --git a/README.md b/README.md
+index 16ee6e5..95a79eb 100644
+--- a/README.md
++++ b/README.md
+@@ -342,5 +342,7 @@ Sources/ClassProcessor/
+ 
+ - Photoshop: any installed version is found automatically (no more hard-coded *Photoshop 2026*).
+ - New **EXPORT FOLDER** button: choose where PROCESS FILES / PRINT SAMPLES save the finished JPG (default `PRINTS/`); the yellow folder button opens it.
++- Rotate **grid** checkbox: alignment grid over the photo area (preview only, never exported).
++- **Rename & move original files to DONE** checkbox (default on). Off = RESET only unloads; camera files are not renamed or moved.
+ - Fix: `cache/`, `log/`, `PRINTS/` no longer fail with *volume is read only* when macOS translocates the app.
+ - New **rotate °** row (PRINT tab): keys **⌘Q** (−0.1°, anticlockwise) and **⌘E** (+0.1°, clockwise) — hold to repeat; on the PRINT tab ⌘Q no longer quits (use the app menu or the ADB tab) — or the buttons, a typed value, or 0°. Clockwise +, range ±10°, applies to every photo in PROCESS and PRINT SAMPLES. The photo is enlarged just enough to leave no empty corners. *Fill* also resets rotation.
+diff --git a/Sources/ClassProcessor/AppState.swift b/Sources/ClassProcessor/AppState.swift
+index 4f18aa3..1af93ce 100644
+--- a/Sources/ClassProcessor/AppState.swift
++++ b/Sources/ClassProcessor/AppState.swift
+@@ -480,6 +480,13 @@ final class AppState: ObservableObject {
+     /// moved to LIVEFOLDER/DONE. File contents never change.
+     func renameProcessed() {
+         guard let cls = setClass else { return }
++        guard settings.moveOriginals else {
++            // Checkbox off: camera files stay where they are, untouched and not renamed.
++            Log.info("Rename & move skipped (checkbox off) — camera files left in place")
++            setClass = nil
++            webpSentFor = nil
++            return
++        }
+         let fm = FileManager.default
+         let done = WorkPaths.done(in: liveFolderURL)
+         try? fm.ensureDirectory(done)
+diff --git a/Sources/ClassProcessor/Settings.swift b/Sources/ClassProcessor/Settings.swift
+index 560892e..d82c8c7 100644
+--- a/Sources/ClassProcessor/Settings.swift
++++ b/Sources/ClassProcessor/Settings.swift
+@@ -31,6 +31,8 @@ struct AppSettings: Codable, Equatable {
+     var offsetX = 0.0                // master pixels, from the centre of the photo area
+     var offsetY = 0.0
+     var rotation = 0.0               // degrees, + = clockwise, steps of 0.1
++    var showGrid = true              // alignment grid over the photo area (preview only, never exported)
++    var moveOriginals = true         // RESET & RENAME: rename camera files and move them to DONE
+     var scrollStep = 1.0             // % per scroll notch
+ 
+     // ADB
+@@ -60,6 +62,8 @@ struct AppSettings: Codable, Equatable {
+         offsetX = try c.decodeIfPresent(Double.self, forKey: .offsetX) ?? d.offsetX
+         offsetY = try c.decodeIfPresent(Double.self, forKey: .offsetY) ?? d.offsetY
+         rotation = try c.decodeIfPresent(Double.self, forKey: .rotation) ?? d.rotation
++        showGrid = try c.decodeIfPresent(Bool.self, forKey: .showGrid) ?? d.showGrid
++        moveOriginals = try c.decodeIfPresent(Bool.self, forKey: .moveOriginals) ?? d.moveOriginals
+         scrollStep = try c.decodeIfPresent(Double.self, forKey: .scrollStep) ?? d.scrollStep
+         adbSerial = try c.decodeIfPresent(String.self, forKey: .adbSerial)
+         wirelessIP = try c.decodeIfPresent(String.self, forKey: .wirelessIP) ?? d.wirelessIP
+diff --git a/Sources/ClassProcessor/Views/PrintTab.swift b/Sources/ClassProcessor/Views/PrintTab.swift
+index ed907eb..7b7f9a1 100644
+--- a/Sources/ClassProcessor/Views/PrintTab.swift
++++ b/Sources/ClassProcessor/Views/PrintTab.swift
+@@ -70,6 +70,30 @@ struct BigPreview: View {
+                         .frame(width: dw, height: dh)
+                         .allowsHitTesting(false)
+                 }
++                if app.settings.showGrid {
++                    // Alignment grid over the photo area (preview only, not exported): every 100 px of the master.
++                    let area = app.photoArea
++                    Canvas { ctx, size in
++                        var thin = Path(), mid = Path()
++                        var x = 100.0
++                        while x < area.width {
++                            if abs(x - area.width / 2) < 1 { mid.move(to: CGPoint(x: x * k, y: 0)); mid.addLine(to: CGPoint(x: x * k, y: size.height)) }
++                            else { thin.move(to: CGPoint(x: x * k, y: 0)); thin.addLine(to: CGPoint(x: x * k, y: size.height)) }
++                            x += 100
++                        }
++                        var y = 100.0
++                        while y < area.height {
++                            if abs(y - area.height / 2) < 50 { mid.move(to: CGPoint(x: 0, y: y * k)); mid.addLine(to: CGPoint(x: size.width, y: y * k)) }
++                            else { thin.move(to: CGPoint(x: 0, y: y * k)); thin.addLine(to: CGPoint(x: size.width, y: y * k)) }
++                            y += 100
++                        }
++                        ctx.stroke(thin, with: .color(.white.opacity(0.45)), lineWidth: 0.7)
++                        ctx.stroke(mid, with: .color(.yellow.opacity(0.7)), lineWidth: 1)
++                    }
++                    .frame(width: area.width * k, height: area.height * k)
++                    .position(x: area.midX * k, y: area.midY * k)
++                    .allowsHitTesting(false)
++                }
+                 if let text = app.textImage {
+                     let tr = Imaging.textRect(text: CGSize(width: text.width, height: text.height),
+                                               area: app.settings.textArea.cgRect, scale: app.settings.textScale)
+@@ -459,6 +483,9 @@ struct RightPanel: View {
+                 Spacer()
+                 Button("0°") { app.setRotation(0) }
+                     .help("No rotation")
++                Toggle("grid", isOn: $app.settings.showGrid)
++                    .toggleStyle(.checkbox)
++                    .help("Show / hide the alignment grid on the preview (never exported)")
+             }
+             small("⌘Q = putar kiri 0.1° · ⌘E = putar kanan 0.1° (tahan untuk ulang) · atau tekan butang / taip nilai")
+ 
+@@ -486,12 +513,16 @@ struct RightPanel: View {
+             LogBox()
+                 .frame(maxHeight: .infinity)
+ 
++            Toggle("Rename & move original files to DONE", isOn: $app.settings.moveOriginals)
++                .toggleStyle(.checkbox)
++                .font(.system(size: 13 * s))
++                .help("On: RESET renames the camera files <class> - 1…5 (red = xx) and moves them to DONE. Off: files are not renamed or moved.")
+             HStack(spacing: 10 * s) {
+-                Button(app.hasCopies ? "RESET & RENAME" : "RESET PHOTO") { app.resetPhotos() }
+-                    .buttonStyle(PanelButtonStyle(highlighted: app.hasCopies))
+-                    .help(app.hasCopies
++                Button(app.hasCopies && app.settings.moveOriginals ? "RESET & RENAME" : "RESET PHOTO") { app.resetPhotos() }
++                    .buttonStyle(PanelButtonStyle(highlighted: app.hasCopies && app.settings.moveOriginals))
++                    .help(app.hasCopies && app.settings.moveOriginals
+                           ? "Rename the camera files <class> - 1…5 (red = xx), move them to DONE, unload, class name → XXX"
+-                          : "Unload the photos, class name → XXX")
++                          : "Unload the photos, class name → XXX (files not renamed or moved)")
+                     .disabled(app.processing)
+                 Button("PURGE PRINTER") { app.confirmPurge = true }
+                     .overlay(RightClickOnly { app.openPrinterQueue() })
+-- 
+2.43.0
+

@@ -427,6 +427,17 @@ final class AppState: ObservableObject {
         }
     }
 
+    /// Swap the main (big preview) photo with small box `index`. Red marks stay on their BOX positions, so
+    /// swapping the main photo with a red box = the old main photo becomes the skipped one.
+    func swapWithMain(_ index: Int) {
+        guard index > 0, index < photos.count, !processing else { return }
+        let a = photos[0].url.lastPathComponent, b = photos[index].url.lastPathComponent
+        photos.swapAt(0, index)
+        webpSentFor = nil   // numbering changed: the phone WebP must be sent again
+        setOffset(offset)   // re-clamp for the new main photo
+        Log.info("Swapped main \(a) ⇄ box \(index + 1) \(b)\(red.contains(index) ? " — \(a) is now skipped (red)" : "")")
+    }
+
     /// RESET PHOTO: rename (if a class name was applied), unload, class name → XXX in the box AND the text layer.
     func resetPhotos() {
         renameProcessed()
@@ -478,8 +489,29 @@ final class AppState: ObservableObject {
 
     /// RESET: camera files → "<class> - 1…5" (photos not red, in order) / "<class> - xx" (red),
     /// moved to LIVEFOLDER/DONE. File contents never change.
+    /// Text of the reset button for the current checkboxes.
+    var resetTitle: String {
+        guard hasCopies else { return "RESET PHOTO" }
+        switch (settings.renameOriginals, settings.moveOriginals) {
+        case (true, true): return "RESET & RENAME"
+        case (true, false): return "RESET & RENAME"
+        case (false, true): return "RESET & MOVE"
+        case (false, false): return "RESET PHOTO"
+        }
+    }
+
+    var resetTouchesFiles: Bool { hasCopies && (settings.renameOriginals || settings.moveOriginals) }
+
     func renameProcessed() {
         guard let cls = setClass else { return }
+        let doRename = settings.renameOriginals, doMove = settings.moveOriginals
+        guard doRename || doMove else {
+            // Both checkboxes off: camera files stay where they are, untouched and not renamed.
+            Log.info("Rename & move skipped (checkboxes off) — camera files left in place")
+            setClass = nil
+            webpSentFor = nil
+            return
+        }
         let fm = FileManager.default
         let done = WorkPaths.done(in: liveFolderURL)
         try? fm.ensureDirectory(done)
@@ -490,13 +522,23 @@ final class AppState: ObservableObject {
                 Log.warn("RENAME \(src.lastPathComponent): file not found")
                 continue
             }
-            let ext = src.pathExtension.lowercased().isEmpty ? "jpg" : src.pathExtension.lowercased()
-            let dest = fm.freeName("\(cls) - \(suffix[i] ?? "xx")", ext: ext, in: done)
+            let folder = doMove ? done : src.deletingLastPathComponent()
+            let base: String, ext: String
+            if doRename {
+                base = "\(cls) - \(suffix[i] ?? "xx")"
+                ext = src.pathExtension.lowercased().isEmpty ? "jpg" : src.pathExtension.lowercased()
+            } else {
+                base = src.deletingPathExtension().lastPathComponent
+                ext = src.pathExtension
+            }
+            let dest = fm.freeName(base, ext: ext, in: folder)
+            if dest.standardizedFileURL == src.standardizedFileURL { continue }
+            let label = doRename && doMove ? "RENAME+MOVE" : (doRename ? "RENAME" : "MOVE")
             do {
                 try fm.moveItem(at: src, to: dest)
-                Log.ok("RENAME \(src.lastPathComponent) → DONE/\(dest.lastPathComponent)")
+                Log.ok("\(label) \(src.lastPathComponent) → \(doMove ? "DONE/" : "")\(dest.lastPathComponent)")
             } catch {
-                Log.error("RENAME \(src.lastPathComponent): \(error.localizedDescription)")
+                Log.error("\(label) \(src.lastPathComponent): \(error.localizedDescription)")
             }
         }
         setClass = nil
@@ -594,7 +636,7 @@ final class AppState: ObservableObject {
         let order = (0..<photos.count).filter { !red.contains($0) }
         guard order.count <= Self.masterCount else {
             alert = AlertItem(title: "Mark one photo red",
-                              message: "\(order.count) photos but only 5 masters. Right-click one of the small photos to skip it.")
+                              message: "\(order.count) photos but only 5 masters. Right-click one of the small photos to skip it. To skip the MAIN photo: press ⇄ on a small photo (swap), then right-click that small photo.")
             return
         }
         for n in 1...order.count where masters[n - 1] == nil {

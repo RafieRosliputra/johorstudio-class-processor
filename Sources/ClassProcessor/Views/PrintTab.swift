@@ -70,6 +70,30 @@ struct BigPreview: View {
                         .frame(width: dw, height: dh)
                         .allowsHitTesting(false)
                 }
+                if app.settings.showGrid {
+                    // Alignment grid over the photo area (preview only, not exported): every 100 px of the master.
+                    let area = app.photoArea
+                    Canvas { ctx, size in
+                        var thin = Path(), mid = Path()
+                        var x = 100.0
+                        while x < area.width {
+                            if abs(x - area.width / 2) < 1 { mid.move(to: CGPoint(x: x * k, y: 0)); mid.addLine(to: CGPoint(x: x * k, y: size.height)) }
+                            else { thin.move(to: CGPoint(x: x * k, y: 0)); thin.addLine(to: CGPoint(x: x * k, y: size.height)) }
+                            x += 100
+                        }
+                        var y = 100.0
+                        while y < area.height {
+                            if abs(y - area.height / 2) < 50 { mid.move(to: CGPoint(x: 0, y: y * k)); mid.addLine(to: CGPoint(x: size.width, y: y * k)) }
+                            else { thin.move(to: CGPoint(x: 0, y: y * k)); thin.addLine(to: CGPoint(x: size.width, y: y * k)) }
+                            y += 100
+                        }
+                        ctx.stroke(thin, with: .color(.white.opacity(0.45)), lineWidth: 0.7)
+                        ctx.stroke(mid, with: .color(.yellow.opacity(0.7)), lineWidth: 1)
+                    }
+                    .frame(width: area.width * k, height: area.height * k)
+                    .position(x: area.midX * k, y: area.midY * k)
+                    .allowsHitTesting(false)
+                }
                 if let text = app.textImage {
                     let tr = Imaging.textRect(text: CGSize(width: text.width, height: text.height),
                                               area: app.settings.textArea.cgRect, scale: app.settings.textScale)
@@ -256,7 +280,22 @@ struct SmallBox: View {
                     .foregroundStyle(.white)
             }
         }
-        .help("Click: Quick Look • right-click: red (not used)")
+        .overlay(alignment: .topTrailing) {
+            if photo != nil {
+                Button { app.swapWithMain(index) } label: {
+                    Image(systemName: "arrow.up.arrow.down")
+                        .font(.system(size: 12 * s, weight: .bold))
+                        .foregroundStyle(.white)
+                        .frame(width: 28 * s, height: 22 * s)
+                        .background(RoundedRectangle(cornerRadius: 5 * s).fill(Color.black.opacity(0.7)))
+                }
+                .buttonStyle(.plain)
+                .padding(4 * s)
+                .disabled(app.processing)
+                .help("Swap with the main photo (the main photo goes to this box)")
+            }
+        }
+        .help("Click: Quick Look • right-click: red (not used) • ⇅ button: swap with the main photo")
         .frame(maxWidth: .infinity)
     }
 }
@@ -336,13 +375,6 @@ struct RightPanel: View {
                         .buttonStyle(PanelButtonStyle())
                     small(app.hotfolderURL.map(AppState.shortPath) ?? "not selected")
                 }
-            }
-
-            VStack(spacing: 2) {
-                Button("EXPORT FOLDER") { app.chooseExportFolder() }
-                    .buttonStyle(PanelButtonStyle())
-                    .help("Where PROCESS FILES saves the finished JPG")
-                small(app.settings.exportFolder == nil ? "\(AppState.shortPath(app.exportFolderURL)) (default)" : AppState.shortPath(app.exportFolderURL))
             }
 
             Button(app.loading ? "Loading…" : "Load Photo") { app.loadPhotoPanel() }
@@ -459,8 +491,11 @@ struct RightPanel: View {
                 Spacer()
                 Button("0°") { app.setRotation(0) }
                     .help("No rotation")
+                Toggle("grid", isOn: $app.settings.showGrid)
+                    .toggleStyle(.checkbox)
+                    .help("Show / hide the alignment grid on the preview (never exported)")
             }
-            small("⌘Q = putar kiri 0.1° · ⌘E = putar kanan 0.1° (tahan untuk ulang) · atau tekan butang / taip nilai")
+            small("⌘Q = kiri 0.1° · ⌘E = kanan 0.1° · tahan = ulang")
 
             HStack(spacing: 10 * s) {
                 Button(app.processing ? "WORKING…" : "PROCESS FILES") {
@@ -471,27 +506,41 @@ struct RightPanel: View {
                     Task { await app.process(printSamples: true) }
                 }
                 .buttonStyle(PanelButtonStyle())
-                Button {
-                    NSWorkspace.shared.open(app.exportFolderURL)
-                } label: {
-                    Image(systemName: "folder.fill")
-                        .font(.system(size: 26 * s))
-                        .foregroundStyle(Color.yellow)
-                }
-                .buttonStyle(.plain)
-                .help("Open the export folder")
             }
             .disabled(app.processing || app.photos.isEmpty)
+
+            // Export folder: choose where the finished JPG go / open it
+            VStack(spacing: 2) {
+                HStack(spacing: 10 * s) {
+                    Button("EXPORT FOLDER") { app.chooseExportFolder() }
+                        .buttonStyle(PanelButtonStyle())
+                        .help("Choose where PROCESS FILES saves the finished JPG")
+                    Button("OPEN EXPORT") { NSWorkspace.shared.open(app.exportFolderURL) }
+                        .buttonStyle(PanelButtonStyle())
+                        .help("Open the export folder in Finder")
+                }
+                small(app.settings.exportFolder == nil ? "\(AppState.shortPath(app.exportFolderURL)) (default)" : AppState.shortPath(app.exportFolderURL))
+            }
 
             LogBox()
                 .frame(maxHeight: .infinity)
 
+            HStack(spacing: 16 * s) {
+                Toggle("rename", isOn: $app.settings.renameOriginals)
+                    .toggleStyle(.checkbox)
+                    .help("On: RESET renames the camera files <class> - 1…5 (red = xx)")
+                Toggle("move", isOn: $app.settings.moveOriginals)
+                    .toggleStyle(.checkbox)
+                    .help("On: RESET moves the camera files to DONE. Both off: files are left untouched.")
+                Spacer()
+            }
+            .font(.system(size: 13 * s))
             HStack(spacing: 10 * s) {
-                Button(app.hasCopies ? "RESET & RENAME" : "RESET PHOTO") { app.resetPhotos() }
-                    .buttonStyle(PanelButtonStyle(highlighted: app.hasCopies))
-                    .help(app.hasCopies
-                          ? "Rename the camera files <class> - 1…5 (red = xx), move them to DONE, unload, class name → XXX"
-                          : "Unload the photos, class name → XXX")
+                Button(app.resetTitle) { app.resetPhotos() }
+                    .buttonStyle(PanelButtonStyle(highlighted: app.resetTouchesFiles))
+                    .help(app.resetTouchesFiles
+                          ? "Camera files: \(app.settings.renameOriginals ? "renamed <class> - 1…5 (red = xx)" : "keep their name")\(app.settings.moveOriginals ? ", moved to DONE" : ", stay in place"). Then unload, class name → XXX"
+                          : "Unload the photos, class name → XXX (files not renamed or moved)")
                     .disabled(app.processing)
                 Button("PURGE PRINTER") { app.confirmPurge = true }
                     .overlay(RightClickOnly { app.openPrinterQueue() })

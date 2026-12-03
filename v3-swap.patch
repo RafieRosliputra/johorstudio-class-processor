@@ -1,0 +1,91 @@
+From 03fe689a6729261a6bc62448f5c7a971b20a95db Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Fri, 13 Nov 2026 16:17:01 +0800
+Subject: [PATCH] =?UTF-8?q?Swap=20main=20photo=20with=20a=20small=20box=20?=
+ =?UTF-8?q?(=E2=87=85=20button)=20so=20the=20main=20photo=20can=20be=20exc?=
+ =?UTF-8?q?luded=20from=20export?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01PfXykKPcDm8FMM7ocvaAh8
+---
+ README.md                                   |  1 +
+ Sources/ClassProcessor/AppState.swift       | 13 ++++++++++++-
+ Sources/ClassProcessor/Views/PrintTab.swift | 17 ++++++++++++++++-
+ 3 files changed, 29 insertions(+), 2 deletions(-)
+
+diff --git a/README.md b/README.md
+index 864af9b..0b30afa 100644
+--- a/README.md
++++ b/README.md
+@@ -344,5 +344,6 @@ Sources/ClassProcessor/
+ - New **EXPORT FOLDER** / **OPEN EXPORT** buttons (under PROCESS FILES): choose where PROCESS FILES / PRINT SAMPLES save the finished JPG (default `PRINTS/`); the **OPEN EXPORT** button opens it.
+ - Rotate **grid** checkbox: alignment grid over the photo area (preview only, never exported).
+ - Two checkboxes by RESET: **rename** (`<class> - 1…5`, red = `xx`) and **move** (to `LIVEFOLDER/DONE`), both default on, independent. Both off = RESET only unloads; camera files are not touched.
++- **Swap main photo**: the ⇅ button on each small photo swaps it with the main (big) photo. Export is 5 files: of the 6 loaded photos one is skipped — right-click a small photo to skip it; to skip the *main* photo, swap it into a small box first and right-click that box.
+ - Fix: `cache/`, `log/`, `PRINTS/` no longer fail with *volume is read only* when macOS translocates the app.
+ - New **rotate °** row (PRINT tab): keys **⌘Q** (−0.1°, anticlockwise) and **⌘E** (+0.1°, clockwise) — hold to repeat; on the PRINT tab ⌘Q no longer quits (use the app menu or the ADB tab) — or the buttons, a typed value, or 0°. Clockwise +, range ±10°, applies to every photo in PROCESS and PRINT SAMPLES. The photo is enlarged just enough to leave no empty corners. *Fill* also resets rotation.
+diff --git a/Sources/ClassProcessor/AppState.swift b/Sources/ClassProcessor/AppState.swift
+index 69069ad..ca0c2c7 100644
+--- a/Sources/ClassProcessor/AppState.swift
++++ b/Sources/ClassProcessor/AppState.swift
+@@ -427,6 +427,17 @@ final class AppState: ObservableObject {
+         }
+     }
+ 
++    /// Swap the main (big preview) photo with small box `index`. Red marks stay on their BOX positions, so
++    /// swapping the main photo with a red box = the old main photo becomes the skipped one.
++    func swapWithMain(_ index: Int) {
++        guard index > 0, index < photos.count, !processing else { return }
++        let a = photos[0].url.lastPathComponent, b = photos[index].url.lastPathComponent
++        photos.swapAt(0, index)
++        webpSentFor = nil   // numbering changed: the phone WebP must be sent again
++        setOffset(offset)   // re-clamp for the new main photo
++        Log.info("Swapped main \(a) ⇄ box \(index + 1) \(b)\(red.contains(index) ? " — \(a) is now skipped (red)" : "")")
++    }
++
+     /// RESET PHOTO: rename (if a class name was applied), unload, class name → XXX in the box AND the text layer.
+     func resetPhotos() {
+         renameProcessed()
+@@ -625,7 +636,7 @@ final class AppState: ObservableObject {
+         let order = (0..<photos.count).filter { !red.contains($0) }
+         guard order.count <= Self.masterCount else {
+             alert = AlertItem(title: "Mark one photo red",
+-                              message: "\(order.count) photos but only 5 masters. Right-click one of the small photos to skip it.")
++                              message: "\(order.count) photos but only 5 masters. Right-click one of the small photos to skip it. To skip the MAIN photo: press ⇄ on a small photo (swap), then right-click that small photo.")
+             return
+         }
+         for n in 1...order.count where masters[n - 1] == nil {
+diff --git a/Sources/ClassProcessor/Views/PrintTab.swift b/Sources/ClassProcessor/Views/PrintTab.swift
+index 4f960b5..bdb4096 100644
+--- a/Sources/ClassProcessor/Views/PrintTab.swift
++++ b/Sources/ClassProcessor/Views/PrintTab.swift
+@@ -280,7 +280,22 @@ struct SmallBox: View {
+                     .foregroundStyle(.white)
+             }
+         }
+-        .help("Click: Quick Look • right-click: red (not used)")
++        .overlay(alignment: .topTrailing) {
++            if photo != nil {
++                Button { app.swapWithMain(index) } label: {
++                    Image(systemName: "arrow.up.arrow.down")
++                        .font(.system(size: 12 * s, weight: .bold))
++                        .foregroundStyle(.white)
++                        .frame(width: 28 * s, height: 22 * s)
++                        .background(RoundedRectangle(cornerRadius: 5 * s).fill(Color.black.opacity(0.7)))
++                }
++                .buttonStyle(.plain)
++                .padding(4 * s)
++                .disabled(app.processing)
++                .help("Swap with the main photo (the main photo goes to this box)")
++            }
++        }
++        .help("Click: Quick Look • right-click: red (not used) • ⇅ button: swap with the main photo")
+         .frame(maxWidth: .infinity)
+     }
+ }
+-- 
+2.43.0
+

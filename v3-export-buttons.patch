@@ -1,0 +1,88 @@
+From da129e012d581388512f6accde3a48decae10d06 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Fri, 13 Nov 2026 16:06:55 +0800
+Subject: [PATCH] Export buttons: EXPORT FOLDER (choose) + OPEN EXPORT; remove
+ yellow folder icon
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01PfXykKPcDm8FMM7ocvaAh8
+---
+ README.md                                   |  2 +-
+ Sources/ClassProcessor/Views/PrintTab.swift | 31 ++++++++++-----------
+ 2 files changed, 15 insertions(+), 18 deletions(-)
+
+diff --git a/README.md b/README.md
+index be186cf..864af9b 100644
+--- a/README.md
++++ b/README.md
+@@ -341,7 +341,7 @@ Sources/ClassProcessor/
+ ## v3 changes
+ 
+ - Photoshop: any installed version is found automatically (no more hard-coded *Photoshop 2026*).
+-- New **EXPORT FOLDER** button: choose where PROCESS FILES / PRINT SAMPLES save the finished JPG (default `PRINTS/`); the yellow folder button opens it.
++- New **EXPORT FOLDER** / **OPEN EXPORT** buttons (under PROCESS FILES): choose where PROCESS FILES / PRINT SAMPLES save the finished JPG (default `PRINTS/`); the **OPEN EXPORT** button opens it.
+ - Rotate **grid** checkbox: alignment grid over the photo area (preview only, never exported).
+ - Two checkboxes by RESET: **rename** (`<class> - 1…5`, red = `xx`) and **move** (to `LIVEFOLDER/DONE`), both default on, independent. Both off = RESET only unloads; camera files are not touched.
+ - Fix: `cache/`, `log/`, `PRINTS/` no longer fail with *volume is read only* when macOS translocates the app.
+diff --git a/Sources/ClassProcessor/Views/PrintTab.swift b/Sources/ClassProcessor/Views/PrintTab.swift
+index bfab40b..4f960b5 100644
+--- a/Sources/ClassProcessor/Views/PrintTab.swift
++++ b/Sources/ClassProcessor/Views/PrintTab.swift
+@@ -362,13 +362,6 @@ struct RightPanel: View {
+                 }
+             }
+ 
+-            VStack(spacing: 2) {
+-                Button("EXPORT FOLDER") { app.chooseExportFolder() }
+-                    .buttonStyle(PanelButtonStyle())
+-                    .help("Where PROCESS FILES saves the finished JPG")
+-                small(app.settings.exportFolder == nil ? "\(AppState.shortPath(app.exportFolderURL)) (default)" : AppState.shortPath(app.exportFolderURL))
+-            }
+-
+             Button(app.loading ? "Loading…" : "Load Photo") { app.loadPhotoPanel() }
+                 .buttonStyle(PanelButtonStyle())
+                 .disabled(app.loading || app.processing)
+@@ -487,7 +480,7 @@ struct RightPanel: View {
+                     .toggleStyle(.checkbox)
+                     .help("Show / hide the alignment grid on the preview (never exported)")
+             }
+-            small("⌘Q = putar kiri 0.1° · ⌘E = putar kanan 0.1° (tahan untuk ulang) · atau tekan butang / taip nilai")
++            small("⌘Q = kiri 0.1° · ⌘E = kanan 0.1° · tahan = ulang")
+ 
+             HStack(spacing: 10 * s) {
+                 Button(app.processing ? "WORKING…" : "PROCESS FILES") {
+@@ -498,18 +491,22 @@ struct RightPanel: View {
+                     Task { await app.process(printSamples: true) }
+                 }
+                 .buttonStyle(PanelButtonStyle())
+-                Button {
+-                    NSWorkspace.shared.open(app.exportFolderURL)
+-                } label: {
+-                    Image(systemName: "folder.fill")
+-                        .font(.system(size: 26 * s))
+-                        .foregroundStyle(Color.yellow)
+-                }
+-                .buttonStyle(.plain)
+-                .help("Open the export folder")
+             }
+             .disabled(app.processing || app.photos.isEmpty)
+ 
++            // Export folder: choose where the finished JPG go / open it
++            VStack(spacing: 2) {
++                HStack(spacing: 10 * s) {
++                    Button("EXPORT FOLDER") { app.chooseExportFolder() }
++                        .buttonStyle(PanelButtonStyle())
++                        .help("Choose where PROCESS FILES saves the finished JPG")
++                    Button("OPEN EXPORT") { NSWorkspace.shared.open(app.exportFolderURL) }
++                        .buttonStyle(PanelButtonStyle())
++                        .help("Open the export folder in Finder")
++                }
++                small(app.settings.exportFolder == nil ? "\(AppState.shortPath(app.exportFolderURL)) (default)" : AppState.shortPath(app.exportFolderURL))
++            }
++
+             LogBox()
+                 .frame(maxHeight: .infinity)
+ 
+-- 
+2.43.0
+
